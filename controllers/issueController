@@ -1,0 +1,74 @@
+// controllers/issueController.js
+import Issue from "../models/issue.js"; 
+// import multer from "multer";
+import path from "path";
+
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, "uploads/");
+  },
+  filename: (req, file, cb) => {
+    cb(
+      null,
+      Date.now() + "-" + file.fieldname + path.extname(file.originalname)
+    );
+  },
+});
+
+export const upload = multer({ storage });
+
+
+export const createIssue = async (req, res) => {
+  try {
+    const {
+      title,
+      description,
+      type,
+      priority,
+      complainantName,
+      hostelBlock,
+      roomNumber,
+    } = req.body;
+
+  
+    if (
+      !title ||
+      !description ||
+      !type ||
+      !priority ||
+      !complainantName ||
+      !hostelBlock ||
+      !roomNumber
+    ) {
+      return res.status(400).json({ error: "All required fields must be filled" });
+    }
+
+   
+    let imagePath = "";
+    if (req.file) {
+      imagePath = `/uploads/${req.file.filename}`;
+    }
+
+    const newIssue = new Issue({
+      title,
+      description,
+      type,
+      priority,
+      complainantName,
+      hostelBlock,
+      roomNumber,
+      image: imagePath,
+      createdAt: new Date(),
+    });
+
+    await newIssue.save();
+
+    return res.status(201).json({
+      message: "Hostel issue created successfully",
+      issue: newIssue,
+    });
+  } catch (error) {
+    console.error("❌ Error creating issue:", error.message);
+    res.status(500).json({ error: "Server error while creating issue" });
+  }
+};
